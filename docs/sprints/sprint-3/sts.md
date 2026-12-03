@@ -1,6 +1,6 @@
 # Sprint 3 — Software Test Specification (STS)
 
-> Version 1.1 — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
+> Version 1.3 (TD-1 and NFR-10 results added 30/11) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
 > Levels and test database as in Sprint 1 and 2. Every Sprint 1 and Sprint 2 test stays in the regression suite.
 > Time-dependent rules (BR-14) are tested with a **fixed clock** at unit level; API tests compute a valid pickup time from the real clock so they pass at any hour.
 
@@ -43,13 +43,13 @@
 | UI-SS01 | AC-114 | UI | dashboard (mocked) | click "Ready" card | queue filter set to READY | client/tests/OperatorQueue.test.tsx | Pass |
 | E2E-SS01 | AC-110 | E2E | an order picked up in the browser | olivia opens Sales | completed orders and revenue include it | e2e/sprint3.spec.ts | Pass |
 
-## F-14 Accessibility and performance (planned)
+## F-14 Accessibility and performance (performance done, accessibility planned)
 
 | Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
 |---|---|---|---|---|---|---|---|
 | E2E-A01 | AC-130 | E2E | seeded data, orders in lists | axe on each main screen | 0 serious/critical violations | e2e/accessibility.spec.ts | Planned |
 | E2E-A02 | AC-131 | E2E | alice, olivia | keyboard-only order and accept | journey completes without mouse events | e2e/accessibility.spec.ts | Planned |
-| TEST-PERF01 | AC-132 | API (perf) | seeded test DB | 100 sequential `POST /api/orders` | p95 < 500 ms; p50/p95 printed | server/tests/perf/order-submit.perf.test.ts | Planned |
+| TEST-PERF01 | AC-132 | API (perf) | seeded test DB; a dedicated customer created and removed by the test; 3 untimed warm-up orders | 100 sequential `POST /api/orders`, 3 lines each, timed with `performance.now()` | all 201 with 3 lines and stored; p95 < 500 ms (nearest-rank); p50/p95/max printed | server/tests/perf/order-submit.perf.test.ts | Pass — local 02/12: p50 18.1 ms, p95 23.0 ms, max 39.6 ms; CI value in the PR run log |
 
 ## TD-1 Order limits published by the server (debt from Lab 7)
 
@@ -67,3 +67,4 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 | 1.0 | 2026-11-26 | Test design for F-11, F-12, F-13 and F-14 (accessibility, performance), before implementation |
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
 | 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
+| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. |

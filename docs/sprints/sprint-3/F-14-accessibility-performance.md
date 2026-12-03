@@ -1,6 +1,6 @@
 # F-14 Quality hardening — accessibility and performance (Sprint 3 part)
 
-**Requirements:** NFR-08, NFR-10 · **Issue:** #60 · **Depends on:** every UI screen; F-04 (order submission) · **Version:** 1.0 · **Status at Deliverable 2: contract only, planned (see README)**
+**Requirements:** NFR-08, NFR-10 · **Issue:** #60 · **Depends on:** every UI screen; F-04 (order submission) · **Version:** 1.1 · **Status 02/12: performance (AC-132) verified; accessibility (AC-130, AC-131) planned**
 
 The responsive part (NFR-09) was delivered in Sprint 2 (`docs/sprints/sprint-2/F-14-responsive.md`).
 
@@ -18,9 +18,11 @@ The responsive part (NFR-09) was delivered in Sprint 2 (`docs/sprints/sprint-2/F
 | AC-132 | 100 order submissions locally have p95 < 500 ms; p50 and p95 are printed in the test output and recorded in the release notes. |
 
 ## Definition of Done (feature-specific)
-- AC-130–AC-132 covered by E2E-A01, E2E-A02 and TEST-PERF01 in [sts.md](sts.md); planned for 09/12/2026.
+- AC-130–AC-132 covered by E2E-A01, E2E-A02 and TEST-PERF01 in [sts.md](sts.md).
+- AC-132 measured on 02/12/2026: 100 sequential submissions, p50 18.1 ms, p95 23.0 ms, max 39.6 ms locally (target p95 < 500 ms). No index change needed.
 
 ## Version history
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | Initial contract; implementation planned after Deliverable 2 |
+| 1.1 | 2026-12-02 | Performance measurement made precise (dedicated test customer, 3 untimed warm-up requests, nearest-rank p95); AC-132 result recorded. |
