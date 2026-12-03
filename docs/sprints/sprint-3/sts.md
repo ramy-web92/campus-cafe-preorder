@@ -51,9 +51,19 @@
 | E2E-A02 | AC-131 | E2E | alice, olivia | keyboard-only order and accept | journey completes without mouse events | e2e/accessibility.spec.ts | Planned |
 | TEST-PERF01 | AC-132 | API (perf) | seeded test DB | 100 sequential `POST /api/orders` | p95 < 500 ms; p50/p95 printed | server/tests/perf/order-submit.perf.test.ts | Planned |
 
+## TD-1 Order limits published by the server (debt from Lab 7)
+
+Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY` and the note length; it reads them from `GET /api/menu`. TEST-O05 and UI-02 stay unchanged and must still pass.
+
+| Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
+|---|---|---|---|---|---|---|---|
+| TEST-M02 | AC-15 (BR-03) | API | alice, seeded menu | `GET /api/menu`, then an order with `limits.maxQty + 1` | `limits` = `{minQty: 1, maxQty: 5, maxLines: 20, noteMax: 200}`; the order over the published maximum gets 422 | server/tests/api/menu.api.test.ts | Pass |
+| UI-T01 | AC-15 | UI | Menu (mocked) whose response says `maxQty: 3`, `noteMax: 50` | add Iced Latte, press + twice | stepper stops at 3, + and Add disabled, note input `maxLength` 50 | client/tests/Menu.test.tsx | Pass |
+
 ## Version history
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | Test design for F-11, F-12, F-13 and F-14 (accessibility, performance), before implementation |
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
+| 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |

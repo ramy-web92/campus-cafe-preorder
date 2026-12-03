@@ -3,12 +3,14 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../http/auth.js";
 import { HttpError } from "../http/errors.js";
 import { createMenuItem, getMenu, updateMenuItem } from "../services/menuService.js";
+import { ORDER_LIMITS } from "../services/orderRules.js";
 
 export const menuRouter = Router();
 
 menuRouter.get("/api/menu", requireAuth, async (_req, res, next) => {
   try {
-    res.status(200).json({ categories: await getMenu() });
+    // TD-1: the order limits travel with the menu; the order endpoint still enforces them (BR-03)
+    res.status(200).json({ categories: await getMenu(), limits: ORDER_LIMITS });
   } catch (err) {
     next(err);
   }

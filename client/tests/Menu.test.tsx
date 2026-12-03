@@ -1,4 +1,4 @@
-// UI-01, UI-02, UI-04 (DEF-D01) — docs/sprints/sprint-1/sts.md (AC-10, AC-15, AC-16, AC-17). The API module is mocked. · UI-K01 — docs/sprints/sprint-3/sts.md
+// UI-01, UI-02, UI-04 (DEF-D01) — docs/sprints/sprint-1/sts.md (AC-10, AC-15, AC-16, AC-17). The API module is mocked. · UI-K01, UI-T01 (TD-1) — docs/sprints/sprint-3/sts.md
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Menu from "../src/Menu.js";
@@ -6,7 +6,7 @@ import * as api from "../src/api.js";
 
 vi.mock("../src/api.js", async (orig) => {
   const actual = await orig<typeof import("../src/api.js")>();
-  return { ...actual, menuApi: { get: vi.fn() }, ordersApi: { create: vi.fn() } };
+  return { ...actual, menuApi: { get: vi.fn(), load: vi.fn() }, ordersApi: { create: vi.fn() } };
 });
 
 const menu = [
@@ -17,8 +17,12 @@ const menu = [
   { id: 3, name: "Bakery", items: [{ id: 9, name: "Croissant", description: "Butter", priceSatang: 4500, isAvailable: true }] },
 ];
 
+// the limits the server publishes with the menu (TD-1)
+const limits = { minQty: 1, maxQty: 5, maxLines: 20, noteMax: 200 };
+
 beforeEach(() => {
   vi.mocked(api.menuApi.get).mockReset().mockResolvedValue(menu);
+  vi.mocked(api.menuApi.load).mockReset().mockResolvedValue({ categories: menu, limits });
   vi.mocked(api.ordersApi.create).mockReset();
 });
 
@@ -43,6 +47,20 @@ describe("Menu and cart", () => {
     expect(within(stepper).getByText("5")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Increase Iced Latte" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add Iced Latte" })).toBeDisabled();
+  });
+
+  // TD-1: the cart follows the limits sent by the server instead of a client-side copy
+  it("UI-T01 uses the quantity and note limits received from GET /api/menu (TD-1)", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.menuApi.load).mockReset().mockResolvedValue({ categories: menu, limits: { ...limits, maxQty: 3, noteMax: 50 } });
+    render(<Menu />);
+    await user.click(await screen.findByRole("button", { name: "Add Iced Latte" }));
+    for (let i = 0; i < 2; i++) await user.click(screen.getByRole("button", { name: "Increase Iced Latte" }));
+    const stepper = screen.getByRole("group", { name: "Quantity of Iced Latte" });
+    expect(within(stepper).getByText("3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Increase Iced Latte" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Iced Latte" })).toBeDisabled();
+    expect(screen.getByLabelText(/note/i)).toHaveAttribute("maxLength", "50");
   });
 
   it("UI-04 offers no Place order button while the cart is empty and never calls the API (DEF-D01, AC-16)", async () => {
@@ -117,6 +135,7 @@ describe("Menu and cart", () => {
   it("shows a safe error with Retry when the menu cannot load", async () => {
     const user = userEvent.setup();
     vi.mocked(api.menuApi.get).mockReset().mockRejectedValueOnce({ status: 500, message: "Something went wrong." }).mockResolvedValue(menu);
+    vi.mocked(api.menuApi.load).mockReset().mockRejectedValueOnce({ status: 500, message: "Something went wrong." }).mockResolvedValue({ categories: menu, limits });
     render(<Menu />);
     expect(await screen.findByRole("alert")).toHaveTextContent(/couldn't load the menu/i);
     await user.click(screen.getByRole("button", { name: "Retry" }));
