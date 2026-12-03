@@ -27,6 +27,19 @@ describe("GET /api/menu", () => {
     expect(soldOut).toEqual(["Matcha Latte", "Mocha"]);
   });
 
+  // TD-1 (Lab 7 debt): the client must not keep its own copy of the BR-03 limits
+  it("TEST-M02 also returns the order limits the server enforces (TD-1, BR-03, AC-15)", async () => {
+    const alice = await loginAs(USERS.alice);
+    const res = await alice.get("/api/menu");
+    expect(res.status).toBe(200);
+    expect(res.body.limits).toEqual({ minQty: 1, maxQty: 5, maxLines: 20, noteMax: 200 });
+
+    // the published maximum is the one the order endpoint applies
+    const latte = res.body.categories.flatMap((c: any) => c.items).find((i: any) => i.name === "Iced Latte");
+    const over = await alice.post("/api/orders").send({ lines: [{ menuItemId: latte.id, quantity: res.body.limits.maxQty + 1 }] });
+    expect(over.status).toBe(422);
+  });
+
   it("is readable by Operators too", async () => {
     const olivia = await loginAs(USERS.olivia);
     expect((await olivia.get("/api/menu")).status).toBe(200);

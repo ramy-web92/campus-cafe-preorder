@@ -1,6 +1,6 @@
 # F-03 Menu browsing · F-04 Place order
 
-**Requirements:** FR-04, FR-05, BR-01, BR-02, BR-03, BR-04, BR-05, BR-15, NFR-05 · **Issue:** #6 · **Depends on:** F-01, F-02, F-16 · **Version:** 1.2 (CR-01)
+**Requirements:** FR-04, FR-05, BR-01, BR-02, BR-03, BR-04, BR-05, BR-15, NFR-05 · **Issue:** #6 · **Depends on:** F-01, F-02, F-16 · **Version:** 1.3 (TD-1)
 
 ## Feature SDS
 - **Menu (F-03):** returns all categories (by `sortOrder`) with their items, including sold-out items flagged `isAvailable: false` so the customer understands why they cannot be added.
@@ -19,8 +19,10 @@
 `GET /api/menu` — Customer, Operator
 ```json
 200 { "categories": [ { "id": 1, "name": "Coffee", "items": [
-  { "id": 3, "name": "Iced Latte", "description": "Double shot, fresh milk", "priceSatang": 6500, "isAvailable": true } ] } ] }
+  { "id": 3, "name": "Iced Latte", "description": "Double shot, fresh milk", "priceSatang": 6500, "isAvailable": true } ] } ],
+      "limits": { "minQty": 1, "maxQty": 5, "maxLines": 20, "noteMax": 200 } }
 ```
+*(v1.3, TD-1)* `limits` publishes the values `POST /api/orders` enforces (BR-03 quantity, lines per order, note length). The cart uses them instead of its own copy, so a future change to BR-03 is made in one place on the server. The server keeps validating every order.
 
 `POST /api/orders` — Customer
 ```json
@@ -68,3 +70,4 @@ Uses Order, OrderLine, OrderStatusChange and MenuItem (F-16). No new migration.
 | 1.0 | 2026-11-05 | Initial contract |
 | 1.1 | 2026-11-07 | Corrected the Issue number (the baseline PR took #1, so issues are #2–#9). No behavior change. |
 | 1.2 | 2026-11-25 | CR-01 (Lab 7): quantity limit 1–5 in the feature SDS, API error text, cart UI and AC-15; AC-15a added for orders stored before the change. |
+| 1.3 | 2026-12-02 | TD-1 (debt recorded in Lab 7): `GET /api/menu` also returns `limits`; the cart reads them. No change to BR-03 or AC-15; regression TEST-M02, UI-T01 (Sprint 3 STS). |

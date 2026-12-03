@@ -85,8 +85,17 @@ export interface OrderDetail {
   history: { fromStatus: string | null; toStatus: string; actorName: string; reason: string | null; createdAt: string }[];
 }
 
+// TD-1: order limits published by the server with the menu (BR-03, note length)
+export interface MenuLimits {
+  minQty: number;
+  maxQty: number;
+  maxLines: number;
+  noteMax: number;
+}
+
 export const menuApi = {
   get: () => api<{ categories: MenuCategory[] }>("/api/menu").then((r) => r.categories),
+  load: () => api<{ categories: MenuCategory[]; limits: MenuLimits }>("/api/menu"),
 };
 
 // F-09 menu management (Operator)
