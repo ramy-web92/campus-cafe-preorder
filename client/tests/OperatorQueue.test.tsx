@@ -109,8 +109,8 @@ describe("Operator queue", () => {
     });
     vi.mocked(api.operatorApi.list).mockResolvedValue(page([]));
     render(<OperatorQueue onOpen={vi.fn()} />);
-    const ready = await screen.findByRole("button", { name: "Show Ready orders (2 today)" });
-    expect(screen.getByRole("button", { name: "Show Picked up orders (5 today)" })).toBeInTheDocument();
+    const ready = await screen.findByRole("button", { name: "2 Ready orders today" });
+    expect(screen.getByRole("button", { name: "5 Picked up orders today" })).toBeInTheDocument();
     await user.click(ready);
     await waitFor(() => expect(api.operatorApi.list).toHaveBeenLastCalledWith("READY"));
     expect(screen.getByLabelText("Status")).toHaveValue("READY");

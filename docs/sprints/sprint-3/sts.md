@@ -1,6 +1,6 @@
 # Sprint 3 — Software Test Specification (STS)
 
-> Version 1.3 (TD-1 and NFR-10 results added 30/11) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
+> Version 1.4 (TD-1, NFR-10, DEF-F01 and NFR-08 added) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
 > Levels and test database as in Sprint 1 and 2. Every Sprint 1 and Sprint 2 test stays in the regression suite.
 > Time-dependent rules (BR-14) are tested with a **fixed clock** at unit level; API tests compute a valid pickup time from the real clock so they pass at any hour.
 
@@ -40,16 +40,18 @@
 | TEST-SS03 | AC-112 | API | 7 items sold | summary | top 5 by quantity, ties by name | sales.api.test.ts | Pass |
 | TEST-SS04 | AC-113, AC-115 | API | empty day; `date=2026-02-30`; alice; no cookie | summary | zeros; 422; 403; 401 | sales.api.test.ts | Pass |
 | TEST-SS05 | AC-114 | API | today's orders in several statuses | `GET /api/operator/dashboard` | 7 keys, counts = DB counts | sales.api.test.ts | Pass |
-| UI-SS01 | AC-114 | UI | dashboard (mocked) | click "Ready" card | queue filter set to READY | client/tests/OperatorQueue.test.tsx | Pass |
+| UI-SS01 | AC-114 | UI | dashboard (mocked) | click the "2 Ready orders today" card *(name revised for NFR-08: it now starts with the visible text)* | queue filter set to READY | client/tests/OperatorQueue.test.tsx | Pass |
 | E2E-SS01 | AC-110 | E2E | an order picked up in the browser | olivia opens Sales | completed orders and revenue include it | e2e/sprint3.spec.ts | Pass |
 
-## F-14 Accessibility and performance (performance done, accessibility planned)
+## F-14 Accessibility and performance
 
 | Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
 |---|---|---|---|---|---|---|---|
-| E2E-A01 | AC-130 | E2E | seeded data, orders in lists | axe on each main screen | 0 serious/critical violations | e2e/accessibility.spec.ts | Planned |
-| E2E-A02 | AC-131 | E2E | alice, olivia | keyboard-only order and accept | journey completes without mouse events | e2e/accessibility.spec.ts | Planned |
+| E2E-A01 | AC-130 | E2E | seeded data, orders in lists; reduced motion (final colours, no mid-transition frame) | `@axe-core/playwright`, tags WCAG 2.0/2.1 A and AA, on Login, Menu with cart, My orders, Order detail, Order queue, Menu management, Sales | 0 serious/critical violations; screenshots and `axe-summary.json` in `artifacts/sprint-3/accessibility/` | e2e/accessibility.spec.ts | Pass (after the fix below) |
+| E2E-A02 | AC-131 | E2E | alice, olivia | Tab / Enter / Space only: log in, add two items, place the order, open it from My orders, log out; operator logs in and accepts it | journey completes with no mouse event; focused buttons show a visible focus ring | e2e/accessibility.spec.ts | Pass |
 | TEST-PERF01 | AC-132 | API (perf) | seeded test DB; a dedicated customer created and removed by the test; 3 untimed warm-up orders | 100 sequential `POST /api/orders`, 3 lines each, timed with `performance.now()` | all 201 with 3 lines and stored; p95 < 500 ms (nearest-rank); p50/p95/max printed | server/tests/perf/order-submit.perf.test.ts | Pass — local 02/12: p50 18.1 ms, p95 23.0 ms, max 39.6 ms; CI value in the PR run log |
+
+**Accessibility finding and fix (NFR-08).** First run of E2E-A01: 1 serious violation, `label-content-name-mismatch` (WCAG 2.5.3 Label in Name) on the 7 dashboard cards of the Order queue: the `aria-label` "Show Ready orders (2 today)" did not contain the visible text "2 Ready", so a speech-input user saying "click 2 Ready" could not activate it. Fix: the `aria-label` is removed and the name comes from the visible text plus a visually hidden " orders today" ("2 Ready orders today"). No other serious or critical violation on the 7 screens. E2E-A02 passed on the first run.
 
 ## Defects found during final verification
 
@@ -79,3 +81,4 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
 | 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
 | 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02, then fixed the same day; E2E-SS01 now waits for each step's own confirmation. |
+| 1.4 | 2026-12-03 | E2E-A01 and E2E-A02 written (NFR-08). After the dashboard-card fix (WCAG 2.5.3), E2E-A01, E2E-A02 and UI-SS01 (card name revised) Pass. |
