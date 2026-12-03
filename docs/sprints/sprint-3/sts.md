@@ -51,6 +51,17 @@
 | E2E-A02 | AC-131 | E2E | alice, olivia | keyboard-only order and accept | journey completes without mouse events | e2e/accessibility.spec.ts | Planned |
 | TEST-PERF01 | AC-132 | API (perf) | seeded test DB; a dedicated customer created and removed by the test; 3 untimed warm-up orders | 100 sequential `POST /api/orders`, 3 lines each, timed with `performance.now()` | all 201 with 3 lines and stored; p95 < 500 ms (nearest-rank); p50/p95/max printed | server/tests/perf/order-submit.perf.test.ts | Pass — local 02/12: p50 18.1 ms, p95 23.0 ms, max 39.6 ms; CI value in the PR run log |
 
+## Defects found during final verification
+
+| ID | Found by | Severity | Behaviour | Test written first | Status |
+|---|---|---|---|---|---|
+| DEF-F01 | E2E-SS01, local run 02/12/2026 (slower machine than CI) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Open |
+
+| Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
+|---|---|---|---|---|---|---|---|
+| UI-D01 | AC-30 (DEF-F01) | UI | `list("SUBMITTED")` and `list("READY")` mocked with promises the test resolves | switch the filter to Ready; resolve the READY reply, then the older SUBMITTED reply | the READY rows stay; the SUBMITTED order never appears | client/tests/OperatorQueue.test.tsx | Fail (defect reproduced) |
+| UI-D02 | AC-31 (DEF-F01) | UI | Accept mocked with a promise the test resolves | click Accept, switch the filter to Ready, then let the accept finish | the success message appears, the reload asks for READY and the READY rows stay | client/tests/OperatorQueue.test.tsx | Fail (defect reproduced) |
+
 ## TD-1 Order limits published by the server (debt from Lab 7)
 
 Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY` and the note length; it reads them from `GET /api/menu`. TEST-O05 and UI-02 stay unchanged and must still pass.
@@ -67,4 +78,4 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 | 1.0 | 2026-11-26 | Test design for F-11, F-12, F-13 and F-14 (accessibility, performance), before implementation |
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
 | 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
-| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. |
+| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02. |

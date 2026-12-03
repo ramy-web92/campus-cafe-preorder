@@ -1,4 +1,4 @@
-// UI-03 — docs/sprints/sprint-1/sts.md (AC-30, AC-31, AC-32); UI-S01, UI-S03 — docs/sprints/sprint-2/sts.md; UI-SS01 — docs/sprints/sprint-3/sts.md. The API module is mocked.
+// UI-03 — docs/sprints/sprint-1/sts.md (AC-30, AC-31, AC-32); UI-S01, UI-S03 — docs/sprints/sprint-2/sts.md; UI-SS01, UI-D01 (DEF-F01) — docs/sprints/sprint-3/sts.md. The API module is mocked.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import OperatorQueue from "../src/OperatorQueue.js";
@@ -114,5 +114,48 @@ describe("Operator queue", () => {
     await user.click(ready);
     await waitFor(() => expect(api.operatorApi.list).toHaveBeenLastCalledWith("READY"));
     expect(screen.getByLabelText("Status")).toHaveValue("READY");
+  });
+
+  // DEF-F01: found by E2E-SS01 on 30/11 (local run): a slow reply for the previous filter overwrote the list of the new filter
+  it("UI-D01 keeps the list of the selected status when an older reply arrives last (DEF-F01, AC-30)", async () => {
+    const user = userEvent.setup();
+    const deferred = () => {
+      let resolve!: (v: any) => void;
+      const promise = new Promise<any>((r) => (resolve = r));
+      return { promise, resolve };
+    };
+    const submittedReply = deferred();
+    const readyReply = deferred();
+    const readyOrder = { ...order, id: 13, orderNumber: "ORD-20261106-0005", customerName: "Bob Customer", status: "READY" };
+    vi.mocked(api.operatorApi.list).mockImplementation((s?: string) => (s === "READY" ? readyReply.promise : submittedReply.promise));
+    render(<OperatorQueue onOpen={vi.fn()} />);
+    await user.selectOptions(screen.getByLabelText("Status"), "READY");
+
+    readyReply.resolve(page([readyOrder])); // the reply for the new filter comes first
+    expect(await screen.findByText("Bob Customer")).toBeInTheDocument();
+    submittedReply.resolve(page([order])); // the older SUBMITTED reply comes last
+    await new Promise((r) => setTimeout(r, 50));
+
+    expect(screen.getByText("Bob Customer")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Customer")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Accept ORD-20261106-0004" })).not.toBeInTheDocument();
+  });
+
+  it("UI-D02 an action that finishes after a filter change reloads the selected filter (DEF-F01, AC-31)", async () => {
+    const user = userEvent.setup();
+    let finishAccept!: (v: any) => void;
+    vi.mocked(api.operatorApi.accept).mockReturnValueOnce(new Promise((r) => (finishAccept = r)));
+    const readyOrder = { ...order, id: 13, orderNumber: "ORD-20261106-0005", customerName: "Bob Customer", status: "READY" };
+    vi.mocked(api.operatorApi.list).mockImplementation(async (s?: string) => (s === "READY" ? page([readyOrder]) : page([order])));
+    render(<OperatorQueue onOpen={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Accept ORD-20261106-0004" }));
+    await user.selectOptions(screen.getByLabelText("Status"), "READY");
+    expect(await screen.findByText("Bob Customer")).toBeInTheDocument();
+
+    finishAccept({}); // the accept answers after the switch to Ready
+    expect(await screen.findByText("Order ORD-20261106-0004 accepted.")).toBeInTheDocument();
+    await waitFor(() => expect(api.operatorApi.list).toHaveBeenLastCalledWith("READY"));
+    expect(screen.getByText("Bob Customer")).toBeInTheDocument();
+    expect(screen.queryByText("Alice Customer")).not.toBeInTheDocument();
   });
 });
