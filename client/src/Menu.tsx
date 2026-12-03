@@ -1,12 +1,13 @@
 // Menu & cart (F-03, F-04) with the pickup choice (F-11). The total shown here is an estimate; the server computes the real one (BR-01).
 import { useEffect, useState } from "react";
-import { ApiError, MenuCategory, MenuItem, OrderDetail, formatTHB, menuApi, ordersApi } from "./api.js";
+import { ApiError, MenuCategory, MenuItem, MenuLimits, OrderDetail, formatTHB, menuApi, ordersApi } from "./api.js";
 
-const MIN_QTY = 1;
-const MAX_QTY = 5; // BR-03 v1.1 (CR-01): same limit as the server
+// TD-1: the limits come from GET /api/menu; these values only apply until the menu has loaded
+const DEFAULT_LIMITS: MenuLimits = { minQty: 1, maxQty: 5, maxLines: 20, noteMax: 200 };
 
 export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderDetail) => void }) {
   const [categories, setCategories] = useState<MenuCategory[] | null>(null);
+  const [limits, setLimits] = useState<MenuLimits>(DEFAULT_LIMITS);
   const [loadError, setLoadError] = useState("");
   const [cart, setCart] = useState<Map<number, number>>(new Map());
   const [note, setNote] = useState("");
@@ -23,7 +24,9 @@ export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderD
     setLoadError("");
     setCategories(null);
     try {
-      setCategories(await menuApi.get());
+      const menu = await menuApi.load();
+      setCategories(menu.categories);
+      if (menu.limits) setLimits(menu.limits);
     } catch (e) {
       setLoadError((e as ApiError).message);
     }
@@ -40,7 +43,7 @@ export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderD
     setCart((c) => {
       const next = new Map(c);
       if (qty <= 0) next.delete(id);
-      else next.set(id, Math.min(MAX_QTY, qty));
+      else next.set(id, Math.min(limits.maxQty, qty));
       return next;
     });
     setLineErrors((e) => ({ ...e, [id]: "" }));
@@ -119,7 +122,7 @@ export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderD
                       <button
                         className="btn btn-sm btn-primary"
                         onClick={() => setQty(i.id, (cart.get(i.id) ?? 0) + 1)}
-                        disabled={(cart.get(i.id) ?? 0) >= MAX_QTY}
+                        disabled={(cart.get(i.id) ?? 0) >= limits.maxQty}
                         aria-label={`Add ${i.name}`}
                       >
                         Add
@@ -158,9 +161,9 @@ export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderD
                       <div className="d-flex justify-content-between align-items-center gap-2">
                         <span>{item.name}</span>
                         <div className="btn-group btn-group-sm" role="group" aria-label={`Quantity of ${item.name}`}>
-                          <button className="btn btn-outline-secondary" onClick={() => setQty(item.id, qty - 1)} aria-label={`Decrease ${item.name}`} disabled={qty <= MIN_QTY}>−</button>
+                          <button className="btn btn-outline-secondary" onClick={() => setQty(item.id, qty - 1)} aria-label={`Decrease ${item.name}`} disabled={qty <= limits.minQty}>−</button>
                           <span className="btn btn-outline-secondary disabled" aria-live="polite">{qty}</span>
-                          <button className="btn btn-outline-secondary" onClick={() => setQty(item.id, qty + 1)} aria-label={`Increase ${item.name}`} disabled={qty >= MAX_QTY}>+</button>
+                          <button className="btn btn-outline-secondary" onClick={() => setQty(item.id, qty + 1)} aria-label={`Increase ${item.name}`} disabled={qty >= limits.maxQty}>+</button>
                         </div>
                         <button className="btn btn-link btn-sm text-danger p-0" onClick={() => setQty(item.id, 0)}>Remove</button>
                       </div>
@@ -169,7 +172,7 @@ export default function Menu({ onOrderPlaced }: { onOrderPlaced?: (order: OrderD
                   ))}
                 </ul>
                 <label htmlFor="order-note" className="form-label small">Note (optional)</label>
-                <input id="order-note" className="form-control form-control-sm mb-2" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+                <input id="order-note" className="form-control form-control-sm mb-2" maxLength={limits.noteMax} value={note} onChange={(e) => setNote(e.target.value)} />
                 <fieldset className="mb-2">
                   <legend className="form-label small mb-1">Pickup</legend>
                   <div className="form-check">
