@@ -5,6 +5,9 @@ export const MAX_QTY = 5; // BR-03 v1.1 (CR-01, Lab 7): was 10 in Sprint 1
 export const MAX_LINES = 20;
 export const NOTE_MAX = 200;
 
+/** TD-1: the limits above, published with the menu so the client never keeps its own copy. */
+export const ORDER_LIMITS = { minQty: MIN_QTY, maxQty: MAX_QTY, maxLines: MAX_LINES, noteMax: NOTE_MAX } as const;
+
 export type LineInput = { menuItemId: number; quantity: number };
 export type FieldErrors = Record<string, string>;
 
@@ -32,7 +35,7 @@ export function validateOrderInput(body: unknown): { value?: { lines: LineInput[
     } else {
       seen.add(menuItemId);
     }
-    // BR-03: integer 1..10 — strings like "2" and decimals are rejected
+    // BR-03: integer MIN_QTY..MAX_QTY — strings like "2" and decimals are rejected
     if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < MIN_QTY || quantity > MAX_QTY) {
       errors[`lines[${i}].quantity`] = `Quantity must be an integer from ${MIN_QTY} to ${MAX_QTY}.`;
     }

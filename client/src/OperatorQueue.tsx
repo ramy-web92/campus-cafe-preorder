@@ -1,5 +1,5 @@
 // F-06/F-07/F-08, F-12 dashboard — incoming orders, oldest first, with Accept / Reject / Cancel. The server decides whether the change is still allowed.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError, Page, QueueOrder, formatPickup, formatTHB, operatorApi } from "./api.js";
 import StatusBadge, { PaymentBadge, statusLabel } from "./StatusBadge.js";
 import { OperatorActions } from "./OrderActions.js";
@@ -21,13 +21,24 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
   // F-12 dashboard: today's counts per status (FR-19)
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
 
-  async function load(s = status) {
+  // DEF-F01: only the latest request may update the screen, and a reload after an action asks for
+  // the filter selected now (statusRef), not the one captured when the action started.
+  const latest = useRef(0);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+
+  async function load(s = statusRef.current) {
+    const request = ++latest.current;
     setError("");
-    operatorApi.dashboard().then((d) => setCounts(d.counts)).catch(() => setCounts(null));
+    operatorApi
+      .dashboard()
+      .then((d) => request === latest.current && setCounts(d.counts))
+      .catch(() => request === latest.current && setCounts(null));
     try {
-      setData(await operatorApi.list(s));
+      const page = await operatorApi.list(s);
+      if (request === latest.current) setData(page);
     } catch (e) {
-      setError((e as ApiError).message);
+      if (request === latest.current) setError((e as ApiError).message);
     }
   }
   useEffect(() => {
@@ -71,11 +82,12 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
               type="button"
               className={`btn btn-sm ${f === status ? "btn-primary" : "btn-outline-secondary"} text-start`}
               onClick={() => setStatus(f)}
-              aria-label={`Show ${statusLabel(f)} orders (${counts[f] ?? 0} today)`}
               aria-pressed={f === status}
             >
-              <span className="d-block fw-semibold">{counts[f] ?? 0}</span>
+              {/* NFR-08 (WCAG 2.5.3): the name comes from the visible text, e.g. "2 Ready orders today" */}
+              <span className="d-block fw-semibold">{counts[f] ?? 0}</span>{" "}
               <span className="small">{statusLabel(f)}</span>
+              <span className="visually-hidden"> orders today</span>
             </button>
           ))}
         </div>
