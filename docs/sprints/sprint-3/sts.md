@@ -55,12 +55,12 @@
 
 | ID | Found by | Severity | Behaviour | Test written first | Status |
 |---|---|---|---|---|---|
-| DEF-F01 | E2E-SS01, local run 02/12/2026 (slower machine than CI) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Open |
+| DEF-F01 | E2E-SS01, local run 02/12/2026 (slower machine than CI) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Fixed 02/12 (Issue #77): only the latest request updates the list, and reloads use the filter selected now; UI-D01, UI-D02 and E2E-SS01 Pass |
 
 | Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
 |---|---|---|---|---|---|---|---|
-| UI-D01 | AC-30 (DEF-F01) | UI | `list("SUBMITTED")` and `list("READY")` mocked with promises the test resolves | switch the filter to Ready; resolve the READY reply, then the older SUBMITTED reply | the READY rows stay; the SUBMITTED order never appears | client/tests/OperatorQueue.test.tsx | Fail (defect reproduced) |
-| UI-D02 | AC-31 (DEF-F01) | UI | Accept mocked with a promise the test resolves | click Accept, switch the filter to Ready, then let the accept finish | the success message appears, the reload asks for READY and the READY rows stay | client/tests/OperatorQueue.test.tsx | Fail (defect reproduced) |
+| UI-D01 | AC-30 (DEF-F01) | UI | `list("SUBMITTED")` and `list("READY")` mocked with promises the test resolves | switch the filter to Ready; resolve the READY reply, then the older SUBMITTED reply | the READY rows stay; the SUBMITTED order never appears | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
+| UI-D02 | AC-31 (DEF-F01) | UI | Accept mocked with a promise the test resolves | click Accept, switch the filter to Ready, then let the accept finish | the success message appears, the reload asks for READY and the READY rows stay | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
 
 ## TD-1 Order limits published by the server (debt from Lab 7)
 
@@ -78,4 +78,4 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 | 1.0 | 2026-11-26 | Test design for F-11, F-12, F-13 and F-14 (accessibility, performance), before implementation |
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
 | 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
-| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02. |
+| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02, then fixed the same day; E2E-SS01 now waits for each step's own confirmation. |

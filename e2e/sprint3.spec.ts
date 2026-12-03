@@ -50,11 +50,17 @@ test("E2E-SS01 an order picked up today appears in the Operator's sales summary 
   await page.getByRole("button", { name: "Sales", exact: true }).click();
   const before = Number(await page.getByTestId("completed-orders").textContent());
   await page.getByRole("button", { name: "Order queue", exact: true }).click();
-  for (const step of ["Accept", "Start preparing", "Mark ready", "Picked up"]) {
-    const filter = { Accept: "SUBMITTED", "Start preparing": "ACCEPTED", "Mark ready": "PREPARING", "Picked up": "READY" }[step]!;
+  // each step waits for its own confirmation, so the next filter is chosen only after the action finished (DEF-F01)
+  const steps = [
+    { step: "Accept", filter: "SUBMITTED", done: `Order ${orderNumber} accepted.` },
+    { step: "Start preparing", filter: "ACCEPTED", done: `Order ${orderNumber} is now Preparing.` },
+    { step: "Mark ready", filter: "PREPARING", done: `Order ${orderNumber} is now Ready.` },
+    { step: "Picked up", filter: "READY", done: `Order ${orderNumber} is now Picked up.` },
+  ];
+  for (const { step, filter, done } of steps) {
     await page.getByLabel("Status").selectOption(filter);
     await page.getByRole("button", { name: `${step} ${orderNumber}` }).click();
-    await expect(page.getByRole("status").filter({ hasText: orderNumber })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText(done);
   }
   await page.getByRole("button", { name: "Sales", exact: true }).click();
   await expect(page.getByTestId("completed-orders")).toHaveText(String(before + 1));
