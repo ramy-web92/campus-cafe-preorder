@@ -82,11 +82,12 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
               type="button"
               className={`btn btn-sm ${f === status ? "btn-primary" : "btn-outline-secondary"} text-start`}
               onClick={() => setStatus(f)}
-              aria-label={`Show ${statusLabel(f)} orders (${counts[f] ?? 0} today)`}
               aria-pressed={f === status}
             >
-              <span className="d-block fw-semibold">{counts[f] ?? 0}</span>
+              {/* NFR-08 (WCAG 2.5.3): the name comes from the visible text, e.g. "2 Ready orders today" */}
+              <span className="d-block fw-semibold">{counts[f] ?? 0}</span>{" "}
               <span className="small">{statusLabel(f)}</span>
+              <span className="visually-hidden"> orders today</span>
             </button>
           ))}
         </div>
