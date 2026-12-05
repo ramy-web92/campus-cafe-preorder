@@ -1,4 +1,4 @@
-// F-06/F-07/F-08, F-12 dashboard — incoming orders, oldest first, with Accept / Reject / Cancel. The server decides whether the change is still allowed.
+// F-06/F-07/F-08, F-12 dashboard — incoming orders, earliest pickup first, 10 per page (DEF-F02), with Accept / Reject / Cancel. The server decides whether the change is still allowed.
 import { useEffect, useRef, useState } from "react";
 import { ApiError, Page, QueueOrder, formatPickup, formatTHB, operatorApi } from "./api.js";
 import StatusBadge, { PaymentBadge, statusLabel } from "./StatusBadge.js";
@@ -27,7 +27,12 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
   const statusRef = useRef(status);
   statusRef.current = status;
 
-  async function load(s = statusRef.current) {
+  // DEF-F02: the API sends 10 orders per page; the queue keeps the page and offers Previous / Next.
+  const [page, setPage] = useState(1);
+  const pageRef = useRef(page);
+  pageRef.current = page;
+
+  async function load(s = statusRef.current, p = pageRef.current) {
     const request = ++latest.current;
     setError("");
     operatorApi
@@ -35,16 +40,28 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
       .then((d) => request === latest.current && setCounts(d.counts))
       .catch(() => request === latest.current && setCounts(null));
     try {
-      const page = await operatorApi.list(s);
-      if (request === latest.current) setData(page);
+      const result = p > 1 ? await operatorApi.list(s, p) : await operatorApi.list(s); // page 1 is the API default
+      if (request !== latest.current) return;
+      const last = Math.max(1, result.pagination?.totalPages ?? 1);
+      if (p > last) {
+        // the page emptied after an action (for example its last order was accepted): show the last page instead
+        setPage(last);
+        return;
+      }
+      setData(result);
     } catch (e) {
       if (request === latest.current) setError((e as ApiError).message);
     }
   }
   useEffect(() => {
     setData(null);
-    load(status);
-  }, [status]);
+    load(status, page);
+  }, [status, page]);
+
+  function chooseStatus(next: string) {
+    setPage(1); // a new filter starts on its first page
+    setStatus(next);
+  }
 
   function done(text: string) {
     setMessage({ kind: "success", text });
@@ -64,7 +81,7 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
         <h2 id="queue-title" className="h5 mb-0">Order queue</h2>
         <div className="d-flex align-items-center gap-2">
           <label htmlFor="queue-status" className="small text-muted">Status</label>
-          <select id="queue-status" className="form-select form-select-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select id="queue-status" className="form-select form-select-sm" value={status} onChange={(e) => chooseStatus(e.target.value)}>
             {FILTERS.map((f) => (
               <option key={f} value={f}>{statusLabel(f)}</option>
             ))}
@@ -81,7 +98,7 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
               key={f}
               type="button"
               className={`btn btn-sm ${f === status ? "btn-primary" : "btn-outline-secondary"} text-start`}
-              onClick={() => setStatus(f)}
+              onClick={() => chooseStatus(f)}
               aria-pressed={f === status}
             >
               {/* NFR-08 (WCAG 2.5.3): the name comes from the visible text, e.g. "2 Ready orders today" */}
@@ -140,6 +157,17 @@ export default function OperatorQueue({ onOpen }: { onOpen: (id: number) => void
               ))}
             </tbody>
           </table>
+          {data.pagination && data.pagination.totalPages > 1 && (
+            <nav className="d-flex justify-content-between align-items-center" aria-label="Queue pages">
+              <span className="small text-muted">
+                Page {data.pagination.page} of {data.pagination.totalPages} · {data.pagination.totalItems} orders
+              </span>
+              <div className="btn-group">
+                <button className="btn btn-outline-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(page - 1)} aria-label="Previous page">Previous</button>
+                <button className="btn btn-outline-secondary btn-sm" disabled={page >= data.pagination.totalPages} onClick={() => setPage(page + 1)} aria-label="Next page">Next</button>
+              </div>
+            </nav>
+          )}
         </div>
       )}
     </section>

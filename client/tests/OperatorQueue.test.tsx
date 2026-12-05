@@ -1,4 +1,4 @@
-// UI-03 — docs/sprints/sprint-1/sts.md (AC-30, AC-31, AC-32); UI-S01, UI-S03 — docs/sprints/sprint-2/sts.md; UI-SS01, UI-D01 (DEF-F01) — docs/sprints/sprint-3/sts.md. The API module is mocked.
+// UI-03 — docs/sprints/sprint-1/sts.md (AC-30, AC-31, AC-32); UI-S01, UI-S03 — docs/sprints/sprint-2/sts.md; UI-SS01, UI-D01 (DEF-F01), UI-D03, UI-D04 (DEF-F02) — docs/sprints/sprint-3/sts.md. The API module is mocked.
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import OperatorQueue from "../src/OperatorQueue.js";
@@ -157,5 +157,37 @@ describe("Operator queue", () => {
     await waitFor(() => expect(api.operatorApi.list).toHaveBeenLastCalledWith("READY"));
     expect(screen.getByText("Bob Customer")).toBeInTheDocument();
     expect(screen.queryByText("Alice Customer")).not.toBeInTheDocument();
+  });
+
+  // DEF-F02: found by the UAT team (Issue #83): with more than 10 orders the queue showed page 1 only, with no way to reach the others
+  const many = (n: number, from: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...order, id: 100 + from + i, orderNumber: `ORD-20261204-${String(from + i).padStart(4, "0")}`, customerName: `Customer ${from + i}` }));
+  const paged = (orders: any[], p: number) => ({ orders, pagination: { page: p, pageSize: 10, totalItems: 11, totalPages: 2 } });
+
+  it("UI-D03 shows the page number and Next reaches the orders after the first 10 (DEF-F02, AC-30)", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.operatorApi.list).mockImplementation(async (_s?: string, p?: number) => (p === 2 ? paged(many(1, 11), 2) : paged(many(10, 1), 1)));
+    render(<OperatorQueue onOpen={vi.fn()} />);
+    expect(await screen.findByText("Customer 1")).toBeInTheDocument();
+    expect(screen.getByText(/Page 1 of 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Customer 11")).toBeInTheDocument();
+    expect(api.operatorApi.list).toHaveBeenLastCalledWith("SUBMITTED", 2);
+    expect(screen.getByText(/Page 2 of 2/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept ORD-20261204-0011" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+
+  it("UI-D04 changing the status filter goes back to page 1 (DEF-F02)", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.operatorApi.list).mockImplementation(async (_s?: string, p?: number) => (p === 2 ? paged(many(1, 11), 2) : paged(many(10, 1), 1)));
+    render(<OperatorQueue onOpen={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Customer 11")).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Status"), "READY");
+    await waitFor(() => expect(vi.mocked(api.operatorApi.list).mock.lastCall?.[0]).toBe("READY"));
+    expect(vi.mocked(api.operatorApi.list).mock.lastCall?.[1] ?? 1).toBe(1); // page 1 (the API default)
   });
 });

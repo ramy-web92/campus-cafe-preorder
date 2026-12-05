@@ -1,6 +1,6 @@
-// E2E-K01 — docs/sprints/sprint-3/sts.md (Sprint 3 journeys in the browser)
+// E2E-K01, E2E-SS01, E2E-D02 — docs/sprints/sprint-3/sts.md (Sprint 3 journeys in the browser)
 import { test, expect } from "@playwright/test";
-import { login, logout, sql } from "./helpers";
+import { API, login, logout, sql } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 const SHOTS3 = "artifacts/sprint-3/screenshots";
@@ -66,4 +66,31 @@ test("E2E-SS01 an order picked up today appears in the Operator's sales summary 
   await expect(page.getByTestId("completed-orders")).toHaveText(String(before + 1));
   await expect(page.getByRole("table", { name: "Top items" })).toContainText("Croissant");
   await page.screenshot({ path: `${SHOTS3}/ss01-sales.png`, fullPage: true });
+});
+
+// DEF-F02 (UAT finding, Issue #83): with more than 10 Submitted orders, the operator can reach every order
+test("E2E-D02 the operator pages through more than 10 submitted orders and accepts the last one (DEF-F02, AC-30)", async ({ page }) => {
+  await login(page, "carol@cafe.test");
+  await expect(page.getByRole("heading", { name: "Menu" })).toBeVisible(); // signed in: the session cookie is set
+  const menu = await (await page.request.get(`${API}/api/menu`)).json();
+  const espresso = menu.categories.flatMap((c: any) => c.items).find((i: any) => i.name === "Espresso");
+  let lastNumber = "";
+  for (let i = 0; i < 11; i++) {
+    const res = await page.request.post(`${API}/api/orders`, { data: { lines: [{ menuItemId: espresso.id, quantity: 1 }] } });
+    expect(res.status()).toBe(201);
+    lastNumber = (await res.json()).order.orderNumber;
+  }
+  await logout(page);
+
+  await login(page, "olivia@cafe.test");
+  const [{ count }] = await sql<{ count: string }>(`SELECT COUNT(*)::text AS count FROM "Order" WHERE status = 'SUBMITTED'`);
+  const pages = Math.ceil(Number(count) / 10);
+  expect(pages).toBeGreaterThan(1);
+  await expect(page.getByText(new RegExp(`Page 1 of ${pages} · ${count} orders`))).toBeVisible();
+  for (let p = 2; p <= pages; p++) await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByText(new RegExp(`Page ${pages} of ${pages}`))).toBeVisible();
+  // ASAP orders are sorted by pickup time, so the newest one is on the last page
+  await page.getByRole("button", { name: `Accept ${lastNumber}` }).click();
+  await expect(page.getByRole("status")).toHaveText(`Order ${lastNumber} accepted.`);
+  await page.screenshot({ path: `${SHOTS3}/d02-queue-last-page.png`, fullPage: true });
 });
