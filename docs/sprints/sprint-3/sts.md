@@ -1,6 +1,6 @@
 # Sprint 3 — Software Test Specification (STS)
 
-> Version 1.4 (TD-1, NFR-10, DEF-F01 and NFR-08 added) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
+> Version 1.5 (TD-1, NFR-10, DEF-F01, NFR-08 and DEF-F02 added) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
 > Levels and test database as in Sprint 1 and 2. Every Sprint 1 and Sprint 2 test stays in the regression suite.
 > Time-dependent rules (BR-14) are tested with a **fixed clock** at unit level; API tests compute a valid pickup time from the real clock so they pass at any hour.
 
@@ -58,11 +58,15 @@
 | ID | Found by | Severity | Behaviour | Test written first | Status |
 |---|---|---|---|---|---|
 | DEF-F01 | E2E-SS01, local run 02/12/2026 (slower machine than CI) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Fixed 02/12 (Issue #77): only the latest request updates the list, and reloads use the filter selected now; UI-D01, UI-D02 and E2E-SS01 Pass |
+| DEF-F02 | UAT team EN-036 (Yanis Amrane, Simeon Audouit), final UAT on v1.0.0-rc1, 04/12/2026 — Issue #83 | High — with more than 10 orders in a status, the operator cannot see or act on orders 11 and later | Order queue: the API returns 10 orders per page with `pagination`, but the screen shows page 1 only and has no Previous/Next | UI-D03, UI-D04, E2E-D02 | Fixed 05/12 (Issue #83): Previous / Next with "Page X of Y · N orders"; a filter change returns to page 1; an emptied page falls back to the last page. Re-test by the UAT team requested |
 
 | Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
 |---|---|---|---|---|---|---|---|
 | UI-D01 | AC-30 (DEF-F01) | UI | `list("SUBMITTED")` and `list("READY")` mocked with promises the test resolves | switch the filter to Ready; resolve the READY reply, then the older SUBMITTED reply | the READY rows stay; the SUBMITTED order never appears | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
 | UI-D02 | AC-31 (DEF-F01) | UI | Accept mocked with a promise the test resolves | click Accept, switch the filter to Ready, then let the accept finish | the success message appears, the reload asks for READY and the READY rows stay | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
+| UI-D03 | AC-30 (DEF-F02) | UI | `list` mocked: page 1 has 10 orders, page 2 has 1 (11 in total) | open the queue, click Next page | "Page 1 of 2", Previous disabled; after Next: the 11th order with its Accept button, "Page 2 of 2", Next disabled; `list("SUBMITTED", 2)` called | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
+| UI-D04 | DEF-F02 | UI | same mock | go to page 2, then change the status filter | the queue asks for the new status, page 1 | client/tests/OperatorQueue.test.tsx | Pass (failed before the fix) |
+| E2E-D02 | AC-30 (DEF-F02) | E2E | carol places 11 ASAP orders through the API; olivia signs in | page with Next to the last page, accept the newest order | "Page 1 of N · M orders" matches the database; the newest order is on the last page and can be accepted | e2e/sprint3.spec.ts | Pass (failed before the fix) |
 
 ## TD-1 Order limits published by the server (debt from Lab 7)
 
@@ -82,3 +86,4 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 | 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
 | 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02, then fixed the same day; E2E-SS01 now waits for each step's own confirmation. |
 | 1.4 | 2026-12-03 | E2E-A01 and E2E-A02 written (NFR-08). After the dashboard-card fix (WCAG 2.5.3), E2E-A01, E2E-A02 and UI-SS01 (card name revised) Pass. |
+| 1.5 | 2026-12-05 | DEF-F02 (UAT finding, Issue #83) recorded with its failing tests UI-D03, UI-D04 and E2E-D02, then fixed: the three tests Pass. |
