@@ -24,19 +24,33 @@
 | UAT re-test of Sprint 2–3 journeys | ✓ | — | — | — | ✗ |
 | Final video and final release `v1.0.0` | ✓ | — | — | — | ✗ |
 
-## Remaining-work plan to 13 December 2026
+## Final status (06/12/2026)
+
+| Feature / item | Planned | Implemented | Tested (CI) | Accepted |
+|---|---|---|---|---|
+| F-11 Pickup time | ✓ | ✓ | ✓ | ✓ UAT-F03 PASS (v1.0.0-rc1) |
+| F-12 Sales and dashboard | ✓ | ✓ | ✓ | ✓ UAT-F10 PASS |
+| F-13 Order search | ✓ | ✓ | ✓ | ✓ UAT-F09 PASS |
+| F-14 Accessibility (AC-130, AC-131) | ✓ | ✓ (one finding fixed) | ✓ E2E-A01 RED → GREEN, E2E-A02 (PR #81) | ✓ in v1.0.0-rc1/rc2 |
+| F-14 Performance (AC-132) | ✓ | ✓ | ✓ TEST-PERF01, CI p95 8.8 ms (PR #79) | ✓ |
+| TD-1 order limits from the server | ✓ | ✓ | ✓ TEST-M02, UI-T01 RED → GREEN (PR #78) | ✓ UAT-F02 PASS |
+| DEF-F01, DEF-F02 | — | fixed | ✓ RED → GREEN (PR #80, PR #84) | ✓ DEF-F02 re-tested PASS by the UAT team |
+| Final UAT by EN-036 | ✓ | — | — | ✓ 12/12 PASS on v1.0.0-rc1 + re-test PASS on v1.0.0-rc2 |
+| Final video and `v1.0.0` | ✓ | in progress | — | after this documentation |
+
+## Remaining-work plan to 13 December 2026 (as planned at Deliverable 2, with results)
 
 The final examination period is 1–11 December, so the product workflows are finished before 29/11; what remains is bounded verification work, mostly scheduled before or between exams.
 
 | Feature or defect | Current status | Remaining action | Owner and target |
 |---|---|---|---|
-| F-14 / NFR-10 (AC-132) | **done 02/12** (Issue #75): TEST-PERF01 Pass, p50 18.1 ms / p95 23.0 ms locally (target < 500 ms) | record the CI value in the final release notes | FAHS Rémy · 30/11/2026 |
-| F-14 / NFR-08 (AC-130, AC-131) | **done 03/12** (Issue #76): E2E-A01 and E2E-A02 Pass; 1 serious finding (dashboard cards, WCAG 2.5.3) fixed with a failing test first | — | DARWICHE Maxime · 03/12/2026 |
-| TD-1 (Lab 7): `MAX_QTY` defined in server and client | **done 02/12** (Issue #74): `GET /api/menu` returns `limits`, the cart reads them; TEST-M02 + UI-T01 added, TEST-O05/UI-02 still Pass | — | FAHS Rémy · 30/11/2026 |
-| UAT re-test with EN-036 (YQueFue) | Sprint 1 accepted in Lab 6; Sprint 2–3 not yet re-tested by them | send the live URL + private accounts; re-test cancel, lifecycle, payment/refund, menu management, pickup time, filters; log findings as `uat` Issues | FAHS Rémy + DARWICHE Maxime · invite 30/11, results by 06/12/2026 |
-| Defects found by UAT or the checks above | DEF-F01 (Order queue showed the rows of the previous filter, found by E2E-SS01 on 02/12): **fixed 02/12** with UI-D01/UI-D02 written first (Issue #77). DEF-F02 (UAT finding by EN-036 on v1.0.0-rc1: Order queue limited to the first 10 orders, Issue #83): **fixed 05/12** with UI-D03, UI-D04 and E2E-D02 written first | triage within 24 h; fix with a failing test first; re-test | both · until 10/12/2026 |
-| Final video (≤ 5 min) | not started | script from the E2E journeys; record customer + operator flows on the live URL | DARWICHE Maxime · 11/12/2026 |
-| Final release `v1.0.0` | `v0.3.0-rc1` deployed | STS results v1.2, traceability v2.1 (NFR-08/10), release PR, tag, deploy, live checks, final report | FAHS Rémy · 12/12/2026 |
+| F-14 / NFR-10 (AC-132) | **done 03/12** (Issue #75, PR #79): TEST-PERF01 Pass, p95 23.0 ms locally and 8.8 ms in CI (target < 500 ms) | — | FAHS Rémy · 30/11/2026 |
+| F-14 / NFR-08 (AC-130, AC-131) | **done 03/12** (Issue #76, PR #81): E2E-A01 and E2E-A02 Pass; 1 serious finding (dashboard cards, WCAG 2.5.3) fixed with a failing test first | — | DARWICHE Maxime · 03/12/2026 |
+| TD-1 (Lab 7): `MAX_QTY` defined in server and client | **done 03/12** (Issue #74, PR #78): `GET /api/menu` returns `limits`, the cart reads them; TEST-M02 + UI-T01 added, TEST-O05/UI-02 still Pass | — | FAHS Rémy · 30/11/2026 |
+| UAT re-test with EN-036 (YQueFue) | **done**: final UAT on v1.0.0-rc1 (04–05/12) 12/12 PASS, 1 finding outside the pack (DEF-F02); re-test of DEF-F02 on v1.0.0-rc2 PASS (05/12) | — | FAHS Rémy + DARWICHE Maxime · invite 30/11, results by 06/12/2026 |
+| Defects found by UAT or the checks above | DEF-F01 (Order queue showed the rows of the previous filter, found by E2E-SS01): **fixed 03/12** with UI-D01/UI-D02 written first (Issue #77, PR #80). DEF-F02 (UAT finding by EN-036 on v1.0.0-rc1: Order queue limited to the first 10 orders, Issue #83): **fixed 05/12** with UI-D03, UI-D04 and E2E-D02 written first (PR #84), re-tested PASS by EN-036 on v1.0.0-rc2 | triage within 24 h; fix with a failing test first; re-test | both · until 10/12/2026 |
+| Final video (≤ 4 min, confirmed by the instructor) | not started | script from the E2E journeys; record customer + operator flows on the live URL | DARWICHE Maxime · 11/12/2026 |
+| Final release `v1.0.0` | `v1.0.0-rc2` deployed (4f49625) and accepted by UAT; release notes in [release-final.md](release-final.md) | release PR with this documentation (Closes #60), tag `v1.0.0`, deploy, live checks, final report | FAHS Rémy · 12/12/2026 |
 
 ## Baseline revisions recorded with these contracts
 
@@ -57,3 +71,4 @@ Same as the Sprint 2 DoD ([../sprint-2/README.md](../sprint-2/README.md)), plus:
 |---|---|---|---|
 | 1.0 | 2026-11-26 | Contracts and STS for F-11, F-12, F-13, F-14 (a11y/perf); D-09 and AC-30 revisions | Rémy |
 | 1.1 | 2026-11-27 | Status table and remaining-work plan for Deliverable 2 | Rémy |
+| 1.2 | 2026-12-06 | Final status: F-14, TD-1, DEF-F01/F02 done, final UAT accepted; release notes for v1.0.0 | Rémy |

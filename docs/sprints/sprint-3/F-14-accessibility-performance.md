@@ -20,11 +20,11 @@ The responsive part (NFR-09) was delivered in Sprint 2 (`docs/sprints/sprint-2/F
 ## Definition of Done (feature-specific)
 - AC-130–AC-132 covered by E2E-A01, E2E-A02 and TEST-PERF01 in [sts.md](sts.md).
 - AC-130, AC-131 verified on 03/12/2026 by E2E-A01 and E2E-A02. The first axe run found one serious issue (dashboard cards, WCAG 2.5.3 Label in Name), fixed in `OperatorQueue.tsx`; axe runs with reduced motion so it reads final colours, not a frame of Bootstrap's 0.15 s transition.
-- AC-132 measured on 02/12/2026: 100 sequential submissions, p50 18.1 ms, p95 23.0 ms, max 39.6 ms locally (target p95 < 500 ms). No index change needed.
+- AC-132 measured on 03/12/2026: 100 sequential submissions, p50 18.1 ms / p95 23.0 ms / max 39.6 ms locally and p50 7.1 ms / p95 8.8 ms / max 9.2 ms in CI (PR #79) (target p95 < 500 ms). No index change needed.
 
 ## Version history
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-26 | Initial contract; implementation planned after Deliverable 2 |
-| 1.1 | 2026-12-02 | Performance measurement made precise (dedicated test customer, 3 untimed warm-up requests, nearest-rank p95); AC-132 result recorded. |
+| 1.1 | 2026-12-03 | Performance measurement made precise (dedicated test customer, 3 untimed warm-up requests, nearest-rank p95); AC-132 result recorded. |
 | 1.2 | 2026-12-03 | Accessibility checks implemented; one finding fixed; AC-130 and AC-131 results recorded. |

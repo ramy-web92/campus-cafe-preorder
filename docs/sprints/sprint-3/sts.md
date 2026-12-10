@@ -1,6 +1,6 @@
 # Sprint 3 — Software Test Specification (STS)
 
-> Version 1.5 (TD-1, NFR-10, DEF-F01, NFR-08 and DEF-F02 added) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
+> Version 1.6 (final, v1.0.0) — test design recorded **before** implementation (v1.0, Issues #57–#60). Results filled from the CI run of the release candidate `v0.3.0-rc1`. "Planned" = not written or not run yet (F-14 accessibility and performance), never counted as passed.
 > Levels and test database as in Sprint 1 and 2. Every Sprint 1 and Sprint 2 test stays in the regression suite.
 > Time-dependent rules (BR-14) are tested with a **fixed clock** at unit level; API tests compute a valid pickup time from the real clock so they pass at any hour.
 
@@ -49,7 +49,7 @@
 |---|---|---|---|---|---|---|---|
 | E2E-A01 | AC-130 | E2E | seeded data, orders in lists; reduced motion (final colours, no mid-transition frame) | `@axe-core/playwright`, tags WCAG 2.0/2.1 A and AA, on Login, Menu with cart, My orders, Order detail, Order queue, Menu management, Sales | 0 serious/critical violations; screenshots and `axe-summary.json` in `artifacts/sprint-3/accessibility/` | e2e/accessibility.spec.ts | Pass (after the fix below) |
 | E2E-A02 | AC-131 | E2E | alice, olivia | Tab / Enter / Space only: log in, add two items, place the order, open it from My orders, log out; operator logs in and accepts it | journey completes with no mouse event; focused buttons show a visible focus ring | e2e/accessibility.spec.ts | Pass |
-| TEST-PERF01 | AC-132 | API (perf) | seeded test DB; a dedicated customer created and removed by the test; 3 untimed warm-up orders | 100 sequential `POST /api/orders`, 3 lines each, timed with `performance.now()` | all 201 with 3 lines and stored; p95 < 500 ms (nearest-rank); p50/p95/max printed | server/tests/perf/order-submit.perf.test.ts | Pass — local 02/12: p50 18.1 ms, p95 23.0 ms, max 39.6 ms; CI value in the PR run log |
+| TEST-PERF01 | AC-132 | API (perf) | seeded test DB; a dedicated customer created and removed by the test; 3 untimed warm-up orders | 100 sequential `POST /api/orders`, 3 lines each, timed with `performance.now()` | all 201 with 3 lines and stored; p95 < 500 ms (nearest-rank); p50/p95/max printed | server/tests/perf/order-submit.perf.test.ts | Pass — local: p50 18.1 ms, p95 23.0 ms, max 39.6 ms; CI (PR #79, 03/12): p50 7.1 ms, p95 8.8 ms, max 9.2 ms |
 
 **Accessibility finding and fix (NFR-08).** First run of E2E-A01: 1 serious violation, `label-content-name-mismatch` (WCAG 2.5.3 Label in Name) on the 7 dashboard cards of the Order queue: the `aria-label` "Show Ready orders (2 today)" did not contain the visible text "2 Ready", so a speech-input user saying "click 2 Ready" could not activate it. Fix: the `aria-label` is removed and the name comes from the visible text plus a visually hidden " orders today" ("2 Ready orders today"). No other serious or critical violation on the 7 screens. E2E-A02 passed on the first run.
 
@@ -57,8 +57,8 @@
 
 | ID | Found by | Severity | Behaviour | Test written first | Status |
 |---|---|---|---|---|---|
-| DEF-F01 | E2E-SS01, local run 02/12/2026 (slower machine than CI) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Fixed 02/12 (Issue #77): only the latest request updates the list, and reloads use the filter selected now; UI-D01, UI-D02 and E2E-SS01 Pass |
-| DEF-F02 | UAT team EN-036 (Yanis Amrane, Simeon Audouit), final UAT on v1.0.0-rc1, 04/12/2026 — Issue #83 | High — with more than 10 orders in a status, the operator cannot see or act on orders 11 and later | Order queue: the API returns 10 orders per page with `pagination`, but the screen shows page 1 only and has no Previous/Next | UI-D03, UI-D04, E2E-D02 | Fixed 05/12 (Issue #83): Previous / Next with "Page X of Y · N orders"; a filter change returns to page 1; an emptied page falls back to the last page. Re-test by the UAT team requested |
+| DEF-F01 | E2E-SS01 in local runs (slower machine than CI), then on CI in the first run of PR #78 (03/12/2026) | Medium — wrong list shown, no data loss; the next action on a hidden order gets 409 | Order queue: (1) a reply for the previous filter that arrives last replaces the rows of the new filter ("No ready orders" while 1 order is Ready); (2) an action that finishes after a filter change reloads the filter that was selected when it started | UI-D01, UI-D02 | Fixed 03/12 (Issue #77, PR #80): only the latest request updates the list, and reloads use the filter selected now; UI-D01, UI-D02 and E2E-SS01 Pass |
+| DEF-F02 | UAT team EN-036 (Yanis Amrane, Simeon Audouit), final UAT on v1.0.0-rc1, 04/12/2026 — Issue #83 | High — with more than 10 orders in a status, the operator cannot see or act on orders 11 and later | Order queue: the API returns 10 orders per page with `pagination`, but the screen shows page 1 only and has no Previous/Next | UI-D03, UI-D04, E2E-D02 | Fixed 05/12 (Issue #83, PR #84): Previous / Next with "Page X of Y · N orders"; a filter change returns to page 1; an emptied page falls back to the last page. **Re-tested PASS by EN-036 on v1.0.0-rc2 (4f49625), 05/12/2026 23:56** |
 
 | Test | AC | Level | Precondition / input | Action | Expected result | File | Result |
 |---|---|---|---|---|---|---|---|
@@ -83,7 +83,8 @@ Regression for BR-03 (CR-01): the client stops keeping its own copy of `MAX_QTY`
 |---|---|---|
 | 1.0 | 2026-11-26 | Test design for F-11, F-12, F-13 and F-14 (accessibility, performance), before implementation |
 | 1.1 | 2026-11-27 | Results: F-11, F-12, F-13 Pass on the release candidate; F-14 (a11y, performance) still Planned. |
-| 1.2 | 2026-12-02 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
-| 1.3 | 2026-12-02 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02, then fixed the same day; E2E-SS01 now waits for each step's own confirmation. |
+| 1.2 | 2026-12-03 | TD-1 regression tests TEST-M02 and UI-T01 designed (written first, failing), then Pass with the fix; TEST-O05 and UI-02 still Pass. |
+| 1.3 | 2026-12-03 | TEST-PERF01 written and run (NFR-10): Pass, p95 23.0 ms locally. DEF-F01 recorded with its failing tests UI-D01 and UI-D02, then fixed the same day; E2E-SS01 now waits for each step's own confirmation. |
 | 1.4 | 2026-12-03 | E2E-A01 and E2E-A02 written (NFR-08). After the dashboard-card fix (WCAG 2.5.3), E2E-A01, E2E-A02 and UI-SS01 (card name revised) Pass. |
 | 1.5 | 2026-12-05 | DEF-F02 (UAT finding, Issue #83) recorded with its failing tests UI-D03, UI-D04 and E2E-D02, then fixed: the three tests Pass. |
+| 1.6 | 2026-12-06 | Final results for v1.0.0: TEST-PERF01 CI values, DEF-F01 merge date corrected to 03/12, DEF-F02 re-test PASS by the UAT team. |
