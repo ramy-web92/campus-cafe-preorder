@@ -1,6 +1,6 @@
 # KMUTT Café Pre-Order — System-Level Software Design Specification (SDS)
 
-> Version 1.1 (CR-01, Lab 7). Related: [srs.md](srs.md) · [features.md](features.md)
+> Version 1.3 (final delivery, `v1.0.0`). Related: [srs.md](srs.md) · [features.md](features.md)
 
 ## 1. Architecture and stack
 
@@ -103,10 +103,10 @@ Shared behavior on every screen:
 |---|---|---|---|---|
 | Log in | `POST /api/auth/login` | ✓ | ✓ | ✓ |
 | Log out / current user | `POST /api/auth/logout`, `GET /api/auth/me` | 401 | ✓ | ✓ |
-| View menu | `GET /api/menu` | 401 | ✓ | ✓ |
+| View menu (+ order limits, TD-1) | `GET /api/menu` → `{ categories, limits }` | 401 | ✓ | ✓ |
 | Place order | `POST /api/orders` | 401 | ✓ (as self) | 403 |
 | List / view orders | `GET /api/orders`, `GET /api/orders/:id` | 401 | **own only** (others → 404) | 403 (uses operator endpoints) |
-| View queue / any order | `GET /api/operator/orders`, `GET /api/operator/orders/:id` | 401 | 403 | ✓ all |
+| View queue / any order | `GET /api/operator/orders?status=&page=` (10 per page), `GET /api/operator/orders/:id` | 401 | 403 | ✓ all |
 | Accept order | `POST /api/operator/orders/:id/accept` | 401 | 403 | ✓ |
 | Reject order (S2) | `POST /api/operator/orders/:id/reject` | 401 | 403 | ✓ (Submitted, reason) |
 | Café cancel (S2) | `POST /api/operator/orders/:id/cancel` | 401 | 403 | ✓ (Accepted, reason) |
@@ -165,3 +165,4 @@ flowchart LR
 | 1.0 | 2026-11-05 | Baseline for Project Deliverable 1. |
 | 1.1 | 2026-11-25 | CR-01 (Lab 7): OrderLine note — the database CHECK stays 1–10 for historical rows, the 1–5 rule for new orders is enforced in the order validation layer. No migration. |
 | 1.2 | 2026-11-27 | Deliverable 2: data model with `paymentStatus`/`paidAt` (F-10) and `pickupAt`/`pickupAsap` (F-11), list of migrations, Sprint 2–3 screens, actual validation approach (no zod), shared `changeStatus` service, complete permission matrix with the real Sprint 2–3 endpoints, GCP deployment in use. |
+| 1.3 | 2026-12-11 | Final: `GET /api/menu` returns the order limits (TD-1); the operator queue pages its results with Previous / Next (DEF-F02); only the latest queue request updates the screen (DEF-F01); accessibility checked with axe-core (NFR-08). No data-model or deployment change since v1.2. |
